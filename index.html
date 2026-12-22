@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10111a">
+  <title>Bet Spinner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #10111a;
+      color: #f7f5ff;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --muted: #aaa8b8;
+      --accent: #b8f36b;
+      --panel: #1b1c28;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 48px 20px;
+      background: radial-gradient(ellipse at 50% 0, #292744 0, #10111a 55%);
+    }
+
+    main { width: min(100%, 560px); margin: 0 auto; }
+    header { margin-bottom: 28px; text-align: center; }
+    .eyebrow { color: var(--accent); font-size: .75rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(2.3rem, 9vw, 3.5rem); letter-spacing: -.06em; }
+    header p { margin: 0; color: var(--muted); }
+
+    .machine {
+      padding: clamp(20px, 5vw, 32px);
+      border: 1px solid #343444;
+      border-radius: 24px;
+      background: linear-gradient(145deg, #202130, var(--panel));
+      box-shadow: 0 24px 80px #0006;
+    }
+
+    .balance-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
+    .balance-label { color: var(--muted); font-size: .85rem; }
+    .balance { display: block; margin-top: 3px; color: var(--accent); font-size: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .deposit { display: flex; gap: 8px; }
+    input, select, button { min-height: 44px; border: 1px solid #454557; border-radius: 10px; font: inherit; }
+    input, select { width: 100%; padding: 0 12px; background: #13141e; color: #f7f5ff; }
+    .deposit input { width: 100px; }
+    button { padding: 0 14px; background: #292a39; color: #f7f5ff; cursor: pointer; font-weight: 700; }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+
+    .reels {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 14px;
+      border: 1px solid #414052;
+      border-radius: 16px;
+      background: #11121b;
+    }
+
+    .cell {
+      display: grid;
+      min-height: 88px;
+      place-items: center;
+      border: 1px solid #393a49;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #252637, #1a1b27);
+      color: #d8d4ed;
+      font-size: clamp(1.8rem, 8vw, 2.5rem);
+      font-weight: 900;
+    }
+
+    .cell.winner { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 0 22px #b8f36b18; }
+    .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+    .field label { display: block; margin-bottom: 7px; color: var(--muted); font-size: .8rem; font-weight: 700; }
+    .spin { grid-column: 1 / -1; min-height: 52px; border: 0; background: var(--accent); color: #171b12; font-size: 1rem; }
+    .spin:hover:not(:disabled) { background: #cdfb8f; }
+    .message { min-height: 24px; margin: 16px 0 0; color: var(--muted); text-align: center; }
+    .message[aria-live] { font-variant-numeric: tabular-nums; }
+    footer { margin-top: 20px; color: #777587; font-size: .75rem; line-height: 1.5; text-align: center; }
+
+    @media (max-width: 420px) {
+      body { padding: 32px 14px; }
+      .balance-row { align-items: flex-start; flex-direction: column; }
+      .deposit { width: 100%; }
+      .deposit input { flex: 1; }
+      .cell { min-height: 72px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <span class="eyebrow">Bet • Spin • Win</span>
+      <h1>Bet Spinner</h1>
+      <p>Line up matching symbols and see what you win.</p>
+    </header>
+
+    <section class="machine" aria-label="Slot machine">
+      <div class="balance-row">
+        <div>
+          <span class="balance-label">Your balance</span>
+          <output class="balance" id="balance" aria-live="polite">$100.00</output>
+        </div>
+        <form class="deposit" id="deposit-form">
+          <label class="sr-only" for="deposit-amount">Amount to add</label>
+          <input id="deposit-amount" type="number" min="0.01" step="0.01" value="50" inputmode="decimal" aria-label="Amount to add">
+          <button type="submit">Add funds</button>
+        </form>
+      </div>
+
+      <div class="reels" id="reels" role="img" aria-label="Spin to reveal the reels">
+        <span class="cell">?</span><span class="cell">?</span><span class="cell">?</span>
+        <span class="cell">?</span><span class="cell">?</span><span class="cell">?</span>
+        <span class="cell">?</span><span class="cell">?</span><span class="cell">?</span>
+      </div>
+
+      <form class="controls" id="game-form">
+        <div class="field">
+          <label for="lines">Betting lines</label>
+          <select id="lines">
+            <option value="1">1 line</option>
+            <option value="2">2 lines</option>
+            <option value="3" selected>3 lines</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="bet">Bet per line ($)</label>
+          <input id="bet" type="number" min="0.01" step="0.01" value="1" inputmode="decimal">
+        </div>
+        <button class="spin" id="spin" type="submit">Spin</button>
+      </form>
+      <p class="message" id="message" role="status" aria-live="polite">Choose your bet and spin to play.</p>
+    </section>
+
+    <footer>Three matching symbols on a horizontal line win. A pays 5×, B 4×, C 3×, D 2×. For entertainment only.</footer>
+  </main>
+
+  <script>
+    const ROWS = 3;
+    const COLS = 3;
+    const SYMBOLS_COUNT = { A: 2, B: 4, C: 6, D: 8 };
+    const SYMBOLS_VALUES = { A: 5, B: 4, C: 3, D: 2 };
+    const balanceOutput = document.querySelector("#balance");
+    const reelsElement = document.querySelector("#reels");
+    const message = document.querySelector("#message");
+    const betInput = document.querySelector("#bet");
+    const linesInput = document.querySelector("#lines");
+    const spinButton = document.querySelector("#spin");
+    let balance = 10000;
+
+    const money = (cents) => `$${(cents / 100).toFixed(2)}`;
+    const amountInCents = (value) => {
+      const amount = Number(value);
+      return Number.isFinite(amount) ? Math.round(amount * 100) : 0;
+    };
+
+    function updateBalance() {
+      balanceOutput.textContent = money(balance);
+      spinButton.disabled = balance <= 0;
+    }
+
+    function spin() {
+      const symbols = Object.entries(SYMBOLS_COUNT).flatMap(([symbol, count]) => Array(count).fill(symbol));
+      const reels = Array.from({ length: COLS }, () => {
+        const available = [...symbols];
+        return Array.from({ length: ROWS }, () => {
+          const index = Math.floor(Math.random() * available.length);
+          return available.splice(index, 1)[0];
+        });
+      });
+      const rows = Array.from({ length: ROWS }, (_, row) => reels.map((reel) => reel[row]));
+      return rows;
+    }
+
+    function renderRows(rows, winningRows) {
+      reelsElement.replaceChildren();
+      rows.forEach((row, rowIndex) => {
+        row.forEach((symbol) => {
+          const cell = document.createElement("span");
+          cell.className = `cell${winningRows.includes(rowIndex) ? " winner" : ""}`;
+          cell.textContent = symbol;
+          reelsElement.append(cell);
+        });
+      });
+      reelsElement.setAttribute("aria-label", rows.map((row) => row.join(", ")).join("; "));
+    }
+
+    document.querySelector("#game-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const lines = Number(linesInput.value);
+      const bet = amountInCents(betInput.value);
+      const totalBet = bet * lines;
+
+      if (bet <= 0 || !Number.isSafeInteger(totalBet) || totalBet > balance) {
+        message.textContent = "Enter a valid bet you can afford for the selected lines.";
+        betInput.focus();
+        return;
+      }
+
+      balance -= totalBet;
+      const rows = spin();
+      const winningRows = rows.reduce((wins, row, index) => {
+        if (index < lines && row.every((symbol) => symbol === row[0])) wins.push(index);
+        return wins;
+      }, []);
+      const winnings = winningRows.reduce((total, index) => total + bet * SYMBOLS_VALUES[rows[index][0]], 0);
+      balance += winnings;
+      renderRows(rows, winningRows);
+      updateBalance();
+      message.textContent = winnings > 0
+        ? `You won ${money(winnings)} on ${winningRows.length} line${winningRows.length === 1 ? "" : "s"}!`
+        : balance <= 0 ? "No win this spin. Add funds to play again." : "No win this time. Try another spin!";
+    });
+
+    document.querySelector("#deposit-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const amount = amountInCents(document.querySelector("#deposit-amount").value);
+      if (amount <= 0 || !Number.isSafeInteger(balance + amount)) {
+        message.textContent = "Enter a valid amount to add.";
+        return;
+      }
+      balance += amount;
+      updateBalance();
+      message.textContent = `${money(amount)} added to your balance.`;
+    });
+
+    updateBalance();
+  </script>
+</body>
+</html>
